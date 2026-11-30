@@ -97,7 +97,12 @@ func OperationLog(r *ghttp.Request) {
 	traceId := gctx.CtxId(r.GetCtx()) // ✨ 提取 TraceId 用于全链路串联
 
 	// 读取请求体（需要在 Next 之前读取，否则可能被消费掉）
-	requestBody := captureRequestBody(r)
+	// 模型连接凭据、业务问题和工具结果不进入通用操作日志。
+	recordBodies := !strings.HasPrefix(strings.ToLower(r.URL.Path), "/admin/ai/")
+	var requestBody, responseBody string
+	if recordBodies {
+		requestBody = captureRequestBody(r)
+	}
 
 	// 获取当前用户信息（AdminAuth 中间件已设置 context）
 	var userId uint
@@ -115,7 +120,9 @@ func OperationLog(r *ghttp.Request) {
 	r.Middleware.Next()
 
 	// ---- Next() 之后提取响应数据 ----
-	responseBody := captureResponseBody(r)
+	if recordBodies {
+		responseBody = captureResponseBody(r)
+	}
 	var status int = 1
 	var errorMessage string
 	if r.GetError() != nil {

@@ -420,7 +420,8 @@
     },
     "develop": {
       "title": "Development",
-      "genCodes": "Code Generator"
+      "genCodes": "Code Generator",
+      "aiEngine": "AI Engine"
     },
     "plan": {
       "title": "Version Plan",

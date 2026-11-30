@@ -420,7 +420,8 @@
     },
     "develop": {
       "title": "开发工具",
-      "genCodes": "代码生成器"
+      "genCodes": "代码生成器",
+      "aiEngine": "AI 引擎"
     },
     "plan": {
       "title": "版本计划",

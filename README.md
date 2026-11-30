@@ -20,7 +20,7 @@
 [![license](https://img.shields.io/badge/license-MIT-green.svg)](./LICENSE)
 [![Vue](https://img.shields.io/badge/Vue-3.x-42b883.svg)](https://vuejs.org/)
 [![GoFrame](https://img.shields.io/badge/GoFrame-v2-00ADD8.svg)](https://goframe.org/)
-[![Go](https://img.shields.io/badge/Go-1.22+-00ADD8.svg)](https://golang.org/)
+[![Go](https://img.shields.io/badge/Go-1.25+-00ADD8.svg)](https://golang.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6.svg)](https://www.typescriptlang.org/)
 [![Vite](https://img.shields.io/badge/Vite-6.x-646CFF.svg)](https://vitejs.dev/)
 [![Element Plus](https://img.shields.io/badge/Element_Plus-2.x-409EFF.svg)](https://element-plus.org/)
@@ -84,6 +84,7 @@ Open tracks **1.x**, Pro tracks **2.x** — separate release lines. The same day
 
 | Open | Pro |
 |------|-----|
+| **v1.5.3** · 2026-11-30 · AI engine for business modules<br>• Configure the model under Develop → AI Engine and register read-only tools in Go<br>• Try the optional order query example<br>• GoFrame v2.10.6 with MySQL and PostgreSQL menu migrations | — |
 | — | **v2.1.2** · 2026-11-05 · GoFrame v2.10.4<br>• Upgrade GoFrame to v2.10.4<br>• Build with Go 1.25<br>• Dameng table metadata no longer reads SYS.SYSCOLUMNS<br>• No database migration in this release |
 | — | **v2.1.1** · 2026-10-13 · Notices, captcha, and file manager<br>• Mark-all-read is batched; operation logs omit download bodies<br>• Captcha type and password strength selections persist<br>• File cards can copy, download, and delete<br>• Long site names wrap in the sidebar<br>• Notices open their content; monitor alerts jump to the related page |
 | **v1.5.2** · 2026-10-13 · Notice batch read + download log<br>• Mark-all-read writes unread rows in batches<br>• Operation logs omit file download bodies | — |
@@ -101,7 +102,7 @@ Full history: [website changelog](https://www.xygoadmin.com/changelog).
 | Frontend | Vue 3, TypeScript, Vite |
 | UI Library | Element Plus, Tailwind CSS |
 | State Management | Pinia |
-| Backend | GoFrame v2 (Go 1.22+) |
+| Backend | GoFrame v2.10.6 (Go 1.25+, module toolchain 1.25.11) |
 | Database | MySQL 8.0+ / PostgreSQL 14+ |
 | Cache/Queue | Redis |
 | Auth | JWT (single sign-on support) |
@@ -203,6 +204,8 @@ xygoadmin/
 ```
 
 ### Tools
+
+Business modules can call the site's configured model and register permission-aware, read-only tools. Super administrators can configure the connection under Develop → AI Engine. [Integration guide (Chinese)](docs/ai-runtime-plan-1.5.3.md) · [Installable order query example](server/examples/orders/README.md)
 
 All tools are accessed via `go run tools.go` in the `server/` directory:
 

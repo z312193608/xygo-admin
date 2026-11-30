@@ -1,0 +1,22 @@
+name: orders
+version: "1.0.0"
+min_version: "1.5.3"
+title: "订单 AI 示例"
+description: "用可重复的门店订单核对 AI 统计。"
+author: "XYGo"
+menus:
+  admin:
+    - title: "订单示例"
+      name: "OrdersDemo"
+      path: "/orders-demo"
+      type: 1
+      icon: "ri:shopping-bag-line"
+      sort: 60
+      children:
+        - title: "订单列表"
+          name: "OrdersList"
+          path: "list"
+          component: "@addons/orders/views/list"
+          type: 2
+          perms: '["GET /admin/orders/order/list"]'
+  tenant: []

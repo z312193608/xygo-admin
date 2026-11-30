@@ -41,16 +41,10 @@ export class MenuProcessor {
    */
   private async processFrontendMenu(): Promise<AppRouteRecord[]> {
     const userStore = useUserStore()
-    const roles = userStore.info?.roles
-
-    let menuList = [...asyncRoutes]
-
-    // 根据角色过滤菜单
-    if (roles && roles.length > 0) {
-      menuList = this.filterMenuByRoles(menuList, roles)
-    }
-
-    return this.filterEmptyMenus(menuList)
+    // 静态路由用 R_SUPER 表示超管，接口通过 isSuper 标记当前身份。
+    const roles = (userStore.info?.roles ?? []).filter((role) => role !== 'R_SUPER')
+    if (userStore.info?.isSuper) roles.push('R_SUPER')
+    return this.filterEmptyMenus(this.filterMenuByRoles(asyncRoutes, roles))
   }
 
   /**

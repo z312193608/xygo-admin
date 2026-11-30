@@ -30,6 +30,16 @@ export const developRoutes: AppRouteRecord = {
         keepAlive: true,
         roles: ['R_SUPER']
       }
+    },
+    {
+      path: 'ai',
+      name: 'AiEngine',
+      component: '/develop/ai/index',
+      meta: {
+        title: 'menus.develop.aiEngine',
+        icon: 'ri:robot-line',
+        roles: ['R_SUPER']
+      }
     }
   ]
 }

@@ -125,7 +125,10 @@ func Install(ctx context.Context, name string) error {
 	// [3/9] 检查安装状态
 	db := initDB(ctx)
 	ensureAddonTable(ctx, db)
-	installed, _ := db.GetOne(ctx, "SELECT * FROM "+addonTable+" WHERE name=$1 AND status=1", addonName)
+	installed, err := db.GetOne(ctx, "SELECT * FROM "+addonTable+" WHERE name=? AND status=1", addonName)
+	if err != nil {
+		return fmt.Errorf("查询扩展安装状态失败: %w", err)
+	}
 
 	isUpgrade := false
 	oldVersion := ""
@@ -288,9 +291,11 @@ func Install(ctx context.Context, name string) error {
 
 	// [9/9] 记录安装信息
 	fmt.Print("  [9/9] 记录安装信息 ... ")
-	_, _ = db.Exec(ctx, "DELETE FROM "+addonTable+" WHERE name=$1", addonName)
+	if _, err = db.Exec(ctx, "DELETE FROM "+addonTable+" WHERE name=?", addonName); err != nil {
+		return err
+	}
 	_, err = db.Exec(ctx,
-		"INSERT INTO "+addonTable+" (name, version, title, status, installed_at) VALUES ($1, $2, $3, 1, $4)",
+		"INSERT INTO "+addonTable+" (name, version, title, status, installed_at) VALUES (?, ?, ?, 1, ?)",
 		addonName, meta.Version, meta.Title, time.Now().Unix(),
 	)
 	if err != nil {
@@ -346,7 +351,10 @@ func Uninstall(ctx context.Context, name string) error {
 	ensureAddonTable(ctx, db)
 
 	// [1/5] 确认
-	record, _ := db.GetOne(ctx, "SELECT * FROM "+addonTable+" WHERE name=$1 AND status=1", name)
+	record, err := db.GetOne(ctx, "SELECT * FROM "+addonTable+" WHERE name=? AND status=1", name)
+	if err != nil {
+		return fmt.Errorf("查询扩展安装状态失败: %w", err)
+	}
 	if record == nil || record.IsEmpty() {
 		return fmt.Errorf("扩展 %s 未安装", name)
 	}
@@ -441,10 +449,12 @@ func Uninstall(ctx context.Context, name string) error {
 
 	// [6/6] 更新安装记录
 	fmt.Print("  [6/6] 更新安装记录 ... ")
-	_, _ = db.Exec(ctx,
-		"UPDATE "+addonTable+" SET status=0, uninstalled_at=$1 WHERE name=$2",
+	if _, err := db.Exec(ctx,
+		"UPDATE "+addonTable+" SET status=0, uninstalled_at=? WHERE name=?",
 		time.Now().Unix(), name,
-	)
+	); err != nil {
+		return fmt.Errorf("更新扩展卸载记录失败: %w", err)
+	}
 	fmt.Println("OK")
 
 	fmt.Println()

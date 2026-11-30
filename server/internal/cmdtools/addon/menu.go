@@ -67,7 +67,9 @@ func installMenus(ctx context.Context, db gdb.DB, addonName string, menus AddonM
 	}
 
 	// 先清理本扩展旧菜单（覆盖安装/升级时）
-	_, _ = db.Exec(ctx, "DELETE FROM "+menuTable+" WHERE remark = $1", "addon:"+addonName)
+	if _, err := db.Exec(ctx, "DELETE FROM "+menuTable+" WHERE remark = ?", "addon:"+addonName); err != nil {
+		return err
+	}
 
 	// 递归写入 admin 端菜单
 	for _, node := range menus.Admin {
@@ -88,7 +90,7 @@ func installMenus(ctx context.Context, db gdb.DB, addonName string, menus AddonM
 
 // uninstallMenus 卸载扩展菜单：按 remark 标记批量删除
 func uninstallMenus(ctx context.Context, db gdb.DB, addonName string) (int, error) {
-	result, err := db.Exec(ctx, "DELETE FROM "+menuTable+" WHERE remark = $1", "addon:"+addonName)
+	result, err := db.Exec(ctx, "DELETE FROM "+menuTable+" WHERE remark = ?", "addon:"+addonName)
 	if err != nil {
 		return 0, err
 	}

@@ -17,3 +17,5 @@ temp/
 temp.yaml
 bin
 **/config/config.yaml
+manifest/config/ai-connection.json
+manifest/config/.xygo-ai-*

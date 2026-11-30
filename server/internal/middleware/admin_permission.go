@@ -113,6 +113,47 @@ func getPermItems(ctx context.Context, perm string) []permItem {
 	return permCache.data[perm]
 }
 
+// ActiveAdminRoles reads current grants instead of trusting roles in a long-lived token.
+func ActiveAdminRoles(ctx context.Context) ([]entity.AdminRole, error) {
+	id := contexts.GetUserId(ctx)
+	if id == 0 {
+		return nil, nil
+	}
+	var roles []entity.AdminRole
+	err := dao.AdminRole.Ctx(ctx).As("r").
+		InnerJoin(dao.AdminUserRole.Table()+" ur", "ur.role_id = r.id").
+		InnerJoin(dao.AdminUser.Table()+" u", "u.id = ur.user_id").
+		Where("u.id", id).Where("u.status", 1).Where("r.status", 1).
+		Fields("r.*").Scan(&roles)
+	return roles, err
+}
+
+// CanAccessAdminAPI checks an explicit read permission for an in-process tool.
+// Missing users, unmapped routes and permission lookup errors deny access.
+func CanAccessAdminAPI(ctx context.Context, perm string) bool {
+	roles, err := ActiveAdminRoles(ctx)
+	if err != nil || len(roles) == 0 {
+		return false
+	}
+	roleIDs := make([]uint64, 0, len(roles))
+	for _, role := range roles {
+		if consts.IsSuperRole(role.Key) {
+			return true
+		}
+		roleIDs = append(roleIDs, role.Id)
+	}
+	items := getPermItems(ctx, normalizePermKey(perm))
+	if len(items) == 0 {
+		return false
+	}
+	ids := make([]uint64, 0, len(items))
+	for _, item := range items {
+		ids = append(ids, item.MenuId)
+	}
+	count, err := dao.AdminRoleMenu.Ctx(ctx).WhereIn("role_id", roleIDs).WhereIn("menu_id", ids).Count()
+	return err == nil && count > 0
+}
+
 func userHasMenuPermission(ctx context.Context, userId uint64, menuIds []uint64) (bool, error) {
 	var userRoles []entity.AdminUserRole
 	if err := dao.AdminUserRole.Ctx(ctx).

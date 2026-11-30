@@ -20,7 +20,7 @@
 [![license](https://img.shields.io/badge/license-MIT-green.svg)](./LICENSE)
 [![Vue](https://img.shields.io/badge/Vue-3.x-42b883.svg)](https://vuejs.org/)
 [![GoFrame](https://img.shields.io/badge/GoFrame-v2-00ADD8.svg)](https://goframe.org/)
-[![Go](https://img.shields.io/badge/Go-1.22+-00ADD8.svg)](https://golang.org/)
+[![Go](https://img.shields.io/badge/Go-1.25+-00ADD8.svg)](https://golang.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6.svg)](https://www.typescriptlang.org/)
 [![Vite](https://img.shields.io/badge/Vite-6.x-646CFF.svg)](https://vitejs.dev/)
 [![Element Plus](https://img.shields.io/badge/Element_Plus-2.x-409EFF.svg)](https://element-plus.org/)
@@ -84,6 +84,7 @@ XYGo Admin 是一款全栈开源中后台管理框架，前端基于 [Art Design
 
 | 开源版 | 商业版 Pro |
 |--------|------------|
+| **v1.5.3** · 2026-11-30 · 业务模块 AI 引擎<br>• 在「开发工具 → AI 引擎」配置模型，业务模块可用 Go 注册只读工具<br>• 新增可选的订单查询示例<br>• 升级至 GoFrame v2.10.6，附 MySQL 和 PostgreSQL 菜单迁移 | — |
 | — | **v2.1.2** · 2026-11-05 · 升级 GoFrame 到 v2.10.4<br>• 升级 GoFrame 到 v2.10.4<br>• 编译环境改为 Go 1.25<br>• 达梦表结构读取不再依赖 SYS.SYSCOLUMNS<br>• 本版不含数据库迁移 |
 | — | **v2.1.1** · 2026-10-13 · 通知、验证码与文件管理<br>• 全部已读改为批量写入，操作日志不再记录下载内容<br>• 登录验证码类型和密码强度选择可以保存<br>• 文件卡片可以复制、下载和删除<br>• 侧栏站点名称过长时换行<br>• 通知可查看内容，监控告警可跳到对应页面 |
 | **v1.5.2** · 2026-10-13 · 通知已读批处理与下载日志<br>• 通知和公告全部已读改为批量写入<br>• 操作日志不再记录文件下载内容 | — |
@@ -101,7 +102,7 @@ XYGo Admin 是一款全栈开源中后台管理框架，前端基于 [Art Design
 | 前端框架 | Vue 3、TypeScript、Vite |
 | UI 组件库 | Element Plus、Tailwind CSS |
 | 状态管理 | Pinia |
-| 后端框架 | GoFrame v2（Go 1.22+） |
+| 后端框架 | GoFrame v2.10.6（Go 1.25+，模块指定工具链 1.25.11） |
 | 数据库 | MySQL 8.0+ / PostgreSQL 14+ |
 | 缓存/队列 | Redis |
 | 认证 | JWT（支持单点登录） |
@@ -203,6 +204,8 @@ xygoadmin/
 ```
 
 ### 工具命令
+
+业务模块可以通过 Go 接口调用站点模型，或为自己的页面注册带权限校验的只读查询工具。超级管理员在「开发工具 → AI 引擎」设置连接。[AI 引擎接入指南](docs/ai-runtime-plan-1.5.3.md) · [可安装的订单查询示例](server/examples/orders/README.md)
 
 在 `server/` 目录下通过 `go run tools.go` 使用：
 

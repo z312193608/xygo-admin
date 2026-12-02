@@ -153,10 +153,24 @@
         published = !!pubRes
       } catch { /* ignore */ }
 
-      if (ready) {
+      if (ready && published) {
         ElNotification({ title: '生成成功', message: '代码已生成，页面即将刷新...', type: 'success', duration: 2000 })
+      } else if (published) {
+        ElNotification({
+          title: '前端已写出，后端没有重启成功',
+          message: '请查看运行后端的控制台。编译失败时前端文件已经落盘，修好后重新启动即可。',
+          type: 'warning',
+          duration: 6000
+        })
       } else {
-        ElNotification({ title: '生成完成', message: '页面即将刷新...', type: 'warning', duration: 2000 })
+        ElNotification({
+          title: '生成未完成',
+          message: '后端没有重新启动，前端文件还没发布。请先看控制台里的编译错误。',
+          type: 'error',
+          duration: 6000
+        })
+        buildStatusText.value = ''
+        return
       }
 
       buildStatusText.value = ''

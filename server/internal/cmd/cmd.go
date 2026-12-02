@@ -34,6 +34,7 @@ import (
 	cronlogic "xygo/internal/logic/cron"
 	queuelogic "xygo/internal/logic/queue"
 	"xygo/internal/middleware"
+	"xygo/internal/service"
 	"xygo/internal/websocket"
 )
 
@@ -80,6 +81,11 @@ var (
 
 			// ✨ 启动 WebSocket Hub
 			websocket.Start()
+
+			// 启动失败时挂起的前端生成结果，在下次成功启动时补写
+			if err := service.GenCodes().PublishFrontend(ctx); err != nil {
+				g.Log().Warningf(ctx, "[GenCodes] publish pending frontend: %v", err)
+			}
 
 			// ✨ 启动定时任务调度
 			cronlogic.StartAll(ctx)

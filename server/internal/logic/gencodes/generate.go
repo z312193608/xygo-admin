@@ -267,6 +267,10 @@ func generateCode(ctx context.Context, in *adminin.GenCodesEditInp, writeToDisk 
 
 	// 写入磁盘
 	if writeToDisk {
+		// 生成期间锁住编译；函数返回时放开，并保证热重载基于完整文件重新编译（见 rebuild.go）
+		release := holdBuildLock(ctx)
+		defer release()
+
 		writeToPath := func(absPath, content string) {
 			dir := filepath.Dir(absPath)
 			if !gfile.Exists(dir) {

@@ -63,6 +63,15 @@ export function fetchGenCodesPublishFrontend() {
   return adminRequest.post<any>({ url: '/genCodes/publishFrontend' })
 }
 
+/** 当前后端进程标识。生成后轮询它来判断后端是否已经换成新进程，失败不弹提示 */
+export function fetchGenCodesRuntime() {
+  return adminRequest.get<{ bootId: string; pendingFrontend: boolean }>({
+    url: '/genCodes/runtime',
+    showErrorMessage: false,
+    timeout: 5000
+  })
+}
+
 /** 预览字段变更（对比设计器与数据库） */
 export function fetchGenCodesSyncFields(params: any) {
   return adminRequest.post<any>({ url: '/genCodes/syncFields', params })

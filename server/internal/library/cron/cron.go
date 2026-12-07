@@ -104,6 +104,15 @@ func SetLogCallback(cb LogCallback) {
 	logCallback = cb
 }
 
+// ValidatePattern 检查执行表达式能否被调度器接受。
+// 用一个独立的调度器试注册，不影响正在运行的任务。
+func ValidatePattern(pattern string) error {
+	c := gcron.New()
+	defer c.Close()
+	_, err := c.Add(context.Background(), pattern, func(ctx context.Context) {})
+	return err
+}
+
 // StartJob 启动单个任务
 func StartJob(job *CronJob) error {
 	task := GetTask(job.Name)

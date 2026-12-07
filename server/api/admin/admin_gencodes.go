@@ -108,6 +108,15 @@ type GenCodesPublishFrontendReq struct {
 }
 type GenCodesPublishFrontendRes struct{}
 
+// ==================== 运行状态 ====================
+
+type GenCodesRuntimeReq struct {
+	g.Meta `path:"/admin/genCodes/runtime" method:"get" tags:"GenCodes" summary:"当前后端进程标识（生成后判断是否已重启）"`
+}
+type GenCodesRuntimeRes struct {
+	*adminin.GenCodesRuntimeModel
+}
+
 // ==================== 同步字段到数据库 ====================
 
 type GenCodesSyncFieldsReq struct {

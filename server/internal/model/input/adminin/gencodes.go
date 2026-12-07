@@ -100,6 +100,13 @@ type GenCodesBuildInp struct {
 	GenCodesEditInp
 }
 
+// ==================== 运行状态 ====================
+
+type GenCodesRuntimeModel struct {
+	BootId          string `json:"bootId"          dc:"当前后端进程标识，进程重启后变化"`
+	PendingFrontend bool   `json:"pendingFrontend" dc:"是否有待发布的前端文件"`
+}
+
 // ==================== 选项 ====================
 
 type GenCodesSelectsInp struct{}

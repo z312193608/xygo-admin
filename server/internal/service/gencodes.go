@@ -29,6 +29,8 @@ type (
 		CreateTable(ctx context.Context, in *adminin.GenCodesCreateTableInp) (*adminin.GenCodesCreateTableModel, error)
 		// PublishFrontend 发布前端文件
 		PublishFrontend(ctx context.Context) error
+		// Runtime 返回当前后端进程标识
+		Runtime(ctx context.Context) (*adminin.GenCodesRuntimeModel, error)
 		// SyncFields 预览字段变更
 		SyncFields(ctx context.Context, in *adminin.GenCodesSyncFieldsInp) (*adminin.GenCodesSyncFieldsModel, error)
 		// ExecuteDDL 执行字段同步DDL

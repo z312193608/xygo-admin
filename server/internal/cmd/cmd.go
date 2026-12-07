@@ -14,6 +14,7 @@ import (
 	"context"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/gogf/gf/v2/frame/g"
 	"github.com/gogf/gf/v2/net/ghttp"
@@ -41,6 +42,9 @@ import (
 const (
 	frontendDistRoot  = "resource/public/dist"
 	frontendIndexFile = frontendDistRoot + "/index.html"
+
+	// 启动后多久补发生成页没来得及发布的前端文件
+	pendingFrontendFallbackDelay = 20 * time.Second
 )
 
 // mountFrontendStatic 挂载前端静态资源目录。
@@ -82,10 +86,15 @@ var (
 			// ✨ 启动 WebSocket Hub
 			websocket.Start()
 
-			// 启动失败时挂起的前端生成结果，在下次成功启动时补写
-			if err := service.GenCodes().PublishFrontend(ctx); err != nil {
-				g.Log().Warningf(ctx, "[GenCodes] publish pending frontend: %v", err)
-			}
+			// 生成页会在确认新进程就绪后自己发布前端文件。
+			// 这里只兜底页面已关闭或等待超时的情况，所以延后执行：
+			// 启动瞬间就写前端文件会让 Vite 在接口还没监听时整页刷新。
+			go func() {
+				time.Sleep(pendingFrontendFallbackDelay)
+				if err := service.GenCodes().PublishFrontend(ctx); err != nil {
+					g.Log().Warningf(ctx, "[GenCodes] publish pending frontend: %v", err)
+				}
+			}()
 
 			// ✨ 启动定时任务调度
 			cronlogic.StartAll(ctx)

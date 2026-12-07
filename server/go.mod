@@ -7,14 +7,14 @@ toolchain go1.25.11
 require (
 	github.com/aliyun/alibaba-cloud-sdk-go v1.63.107
 	github.com/aliyun/aliyun-oss-go-sdk v3.0.2+incompatible
-	github.com/gogf/gf/contrib/drivers/mysql/v2 v2.10.6
-	github.com/gogf/gf/contrib/drivers/pgsql/v2 v2.10.6
-	github.com/gogf/gf/contrib/nosql/redis/v2 v2.10.6
-	github.com/gogf/gf/v2 v2.10.6
+	github.com/gogf/gf/contrib/drivers/mysql/v2 v2.10.7
+	github.com/gogf/gf/contrib/drivers/pgsql/v2 v2.10.7
+	github.com/gogf/gf/contrib/nosql/redis/v2 v2.10.7
+	github.com/gogf/gf/v2 v2.10.7
 	github.com/golang-jwt/jwt/v5 v5.3.0
 	github.com/google/pprof v0.0.0-20260202012954-cb029daf43ef
 	github.com/google/uuid v1.6.0
-	github.com/gorilla/websocket v1.5.3
+	github.com/gorilla/websocket v1.5.4-0.20240701034025-d67f41855da4
 	github.com/qiniu/go-sdk/v7 v7.25.6
 	github.com/shirou/gopsutil/v4 v4.26.5
 	github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common v1.3.96
@@ -72,9 +72,9 @@ require (
 	go.opentelemetry.io/otel/trace v1.45.0 // indirect
 	go.yaml.in/yaml/v3 v3.0.6 // indirect
 	golang.org/x/net v0.48.0 // indirect
-	golang.org/x/sync v0.19.0 // indirect
+	golang.org/x/sync v0.21.0 // indirect
 	golang.org/x/sys v0.47.0 // indirect
-	golang.org/x/text v0.34.0 // indirect
+	golang.org/x/text v0.39.0 // indirect
 	golang.org/x/time v0.14.0 // indirect
 	gopkg.in/ini.v1 v1.67.0 // indirect
 	modernc.org/fileutil v1.0.0 // indirect

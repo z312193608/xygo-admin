@@ -55,7 +55,7 @@
 </template>
 
 <script setup lang="ts">
-  import { fetchGenCodesPreview, fetchGenCodesBuild, fetchGenCodesEdit, fetchGenCodesPublishFrontend } from '@/api/backend/develop/genCodes'
+  import { fetchGenCodesPreview, fetchGenCodesBuild, fetchGenCodesEdit, fetchGenCodesPublishFrontend, fetchGenCodesRuntime } from '@/api/backend/develop/genCodes'
   import { ElNotification } from 'element-plus'
   import ArtSvgIcon from '@/components/core/base/art-svg-icon/index.vue'
   import { useClipboard } from '@vueuse/core'
@@ -102,32 +102,39 @@
 
   const buildStatusText = ref('')
 
-  // 轮询后端是否就绪（两阶段：先等旧进程断开，再等新进程启动）
-  const waitForBackend = async (): Promise<boolean> => {
-    const probe = async (timeout = 5000) => {
-      try {
-        const res = await fetch('/site/index', { method: 'GET', signal: AbortSignal.timeout(timeout) })
-        if (!res.ok) return false
-        const data = await res.json().catch(() => null)
-        return data && data.code === 0
-      } catch { return false }
-    }
+  const RESTART_WAIT_SECONDS = 120
 
-    // 阶段1：等旧进程断开（短超时快速探测，最多 10 秒）
-    buildStatusText.value = '等待后端编译中...'
-    for (let i = 0; i < 10; i++) {
+  /** 读取后端进程标识；后端不可达（正在换进程）时返回空串 */
+  const readBootId = async (): Promise<string> => {
+    try {
+      const res = await fetchGenCodesRuntime()
+      return res?.bootId || ''
+    } catch {
+      return ''
+    }
+  }
+
+  // 等后端换成新进程：进程标识变了，并且连续两次读到同一个新标识才算就绪。
+  // 不靠「接口断了又通」判断：换进程只有一秒左右，轮询可能错过；编译失败时旧进程又一直能通。
+  const waitForRestart = async (oldBootId: string): Promise<boolean> => {
+    let candidate = ''
+    for (let i = 0; i < RESTART_WAIT_SECONDS; i++) {
+      buildStatusText.value = `等待后端编译并重启... ${i + 1}s`
       await new Promise(r => setTimeout(r, 1000))
-      buildStatusText.value = `等待后端编译中... ${i + 1}s`
-      if (!(await probe(1500))) break // 短超时，快速检测断开
-    }
-
-    // 阶段2：等新进程启动（长超时耐心等响应，最多 40 秒）
-    for (let i = 0; i < 20; i++) {
-      buildStatusText.value = `等待后端启动... ${20 - i * 2}s`
-      if (await probe(8000)) return true // 长超时，等后端冷启动完成
-      await new Promise(r => setTimeout(r, 2000))
+      const id = await readBootId()
+      if (!id || id === oldBootId) {
+        candidate = ''
+        continue
+      }
+      if (id === candidate) return true
+      candidate = id
     }
     return false
+  }
+
+  const failBuild = (message: string) => {
+    ElNotification({ title: '生成未完成', message, type: 'error', duration: 8000 })
+    buildStatusText.value = ''
   }
 
   const handleBuild = async () => {
@@ -137,46 +144,43 @@
       buildStatusText.value = '保存配置...'
       await fetchGenCodesEdit(props.formData)
 
-      // 2. 生成代码（后端写项目目录，前端写临时目录，不触发 Vite HMR）
+      // 2. 记下当前后端进程标识，生成后据此判断是否已经换成新进程
+      const oldBootId = await readBootId()
+      if (!oldBootId) {
+        failBuild('读取不到后端运行状态，请确认后端已启动后再生成。')
+        return
+      }
+
+      // 3. 生成代码（后端文件写入项目目录，前端文件先挂起，不触发 Vite 刷新）
       buildStatusText.value = '生成后端代码...'
-      await fetchGenCodesBuild(props.formData).catch(() => {})
-
-      // 3. 轮询等后端重启就绪
-      buildStatusText.value = '等待后端重启...'
-      const ready = await waitForBackend()
-
-      // 4. 后端就绪后发布前端文件（一次性写入，触发 Vite HMR，此时后端已正常）
-      buildStatusText.value = '发布前端文件...'
-      let published = false
       try {
-        const pubRes = await fetchGenCodesPublishFrontend()
-        published = !!pubRes
-      } catch { /* ignore */ }
-
-      if (ready && published) {
-        ElNotification({ title: '生成成功', message: '代码已生成，页面即将刷新...', type: 'success', duration: 2000 })
-      } else if (published) {
-        ElNotification({
-          title: '前端已写出，后端没有重启成功',
-          message: '请查看运行后端的控制台。编译失败时前端文件已经落盘，修好后重新启动即可。',
-          type: 'warning',
-          duration: 6000
-        })
-      } else {
-        ElNotification({
-          title: '生成未完成',
-          message: '后端没有重新启动，前端文件还没发布。请先看控制台里的编译错误。',
-          type: 'error',
-          duration: 6000
-        })
+        await fetchGenCodesBuild(props.formData)
+      } catch {
+        // 具体原因已由请求层提示
         buildStatusText.value = ''
         return
       }
 
+      // 4. 等后端基于完整文件编译并换成新进程。编译失败时旧进程不会退出，这里等到超时并停住。
+      if (!(await waitForRestart(oldBootId))) {
+        failBuild('后端没有重新启动，页面不会刷新。请查看运行后端的控制台里的编译错误。')
+        return
+      }
+
+      // 5. 新进程就绪后才发布前端：写文件会让 Vite 整页刷新，此时接口已经可用。
+      buildStatusText.value = '发布前端文件...'
+      try {
+        await fetchGenCodesPublishFrontend()
+      } catch {
+        failBuild('后端已经重启，但前端文件没有发布成功。')
+        return
+      }
+
+      ElNotification({ title: '生成成功', message: '代码已生成，页面即将刷新...', type: 'success', duration: 2000 })
       buildStatusText.value = ''
       emit('generated')
 
-      // 5. 等 Vite 处理文件变更后强制刷新（解决二次生成无 HMR 和代理中断后页面 500 的问题）
+      // 等 Vite 处理完文件变更再刷新，拿到新页面的路由。
       await new Promise(r => setTimeout(r, 1500))
       window.location.reload()
     } catch (e) {

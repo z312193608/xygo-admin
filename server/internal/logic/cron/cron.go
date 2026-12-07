@@ -120,6 +120,11 @@ func Save(ctx context.Context, in *adminin.CronSaveInp) (uint64, error) {
 		return 0, gerror.Newf("任务标识 '%s' 未在代码中注册，请先在 internal/crons/ 中实现并注册", in.Name)
 	}
 
+	// 表达式不合法的任务存进去也启动不了，保存时就拦下
+	if err := cronlib.ValidatePattern(in.Pattern); err != nil {
+		return 0, gerror.Newf("执行表达式 '%s' 不合法: %v", in.Pattern, err)
+	}
+
 	data := g.Map{
 		"group_id":   in.GroupId,
 		"title":      in.Title,
@@ -152,7 +157,9 @@ func Save(ctx context.Context, in *adminin.CronSaveInp) (uint64, error) {
 	}
 
 	// 同步调度状态
-	syncJobSchedule(ctx, id)
+	if err := syncJobSchedule(ctx, id); err != nil {
+		return 0, err
+	}
 	return id, nil
 }
 
@@ -177,6 +184,17 @@ func Delete(ctx context.Context, id uint64) error {
 
 // UpdateStatus 更新任务状态
 func UpdateStatus(ctx context.Context, in *adminin.CronStatusInp) error {
+	// 启用前先确认表达式能被调度器接受，避免状态改成启用、任务却没在跑
+	if in.Status == 1 {
+		pattern, err := dao.SysCron.Ctx(ctx).Where("id", in.Id).Value("pattern")
+		if err != nil {
+			return err
+		}
+		if err = cronlib.ValidatePattern(pattern.String()); err != nil {
+			return gerror.Newf("执行表达式 '%s' 不合法: %v", pattern.String(), err)
+		}
+	}
+
 	_, err := dao.SysCron.Ctx(ctx).Where("id", in.Id).Data(g.Map{
 		"status":     in.Status,
 		"updated_at": uint(time.Now().Unix()),
@@ -184,8 +202,7 @@ func UpdateStatus(ctx context.Context, in *adminin.CronStatusInp) error {
 	if err != nil {
 		return err
 	}
-	syncJobSchedule(ctx, in.Id)
-	return nil
+	return syncJobSchedule(ctx, in.Id)
 }
 
 // OnlineExec 在线执行一次
@@ -238,25 +255,27 @@ func StartAll(ctx context.Context) {
 }
 
 // syncJobSchedule 同步单个任务的调度状态
-func syncJobSchedule(ctx context.Context, id uint64) {
+func syncJobSchedule(ctx context.Context, id uint64) error {
 	var item entity.SysCron
-	_ = dao.SysCron.Ctx(ctx).Where("id", id).Scan(&item)
+	if err := dao.SysCron.Ctx(ctx).Where("id", id).Scan(&item); err != nil {
+		return err
+	}
 	if item.Id == 0 {
-		return
+		return nil
 	}
-	if item.Status == 1 {
-		_ = cronlib.StartJob(&cronlib.CronJob{
-			Id:      item.Id,
-			Name:    item.Name,
-			Title:   item.Title,
-			Pattern: item.Pattern,
-			Params:  item.Params,
-			Policy:  item.Policy,
-			Count:   item.Count,
-		})
-	} else {
+	if item.Status != 1 {
 		cronlib.StopJob(item.Id, item.Name)
+		return nil
 	}
+	return cronlib.StartJob(&cronlib.CronJob{
+		Id:      item.Id,
+		Name:    item.Name,
+		Title:   item.Title,
+		Pattern: item.Pattern,
+		Params:  item.Params,
+		Policy:  item.Policy,
+		Count:   item.Count,
+	})
 }
 
 // ==================== 执行日志 ====================

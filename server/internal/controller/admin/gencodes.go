@@ -98,6 +98,15 @@ func (c *ControllerV1) GenCodesPublishFrontend(ctx context.Context, req *api.Gen
 	return &api.GenCodesPublishFrontendRes{}, err
 }
 
+// GenCodesRuntime 当前后端进程标识
+func (c *ControllerV1) GenCodesRuntime(ctx context.Context, req *api.GenCodesRuntimeReq) (res *api.GenCodesRuntimeRes, err error) {
+	result, err := service.GenCodes().Runtime(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return &api.GenCodesRuntimeRes{GenCodesRuntimeModel: result}, nil
+}
+
 // GenCodesSyncFields 预览字段变更（对比设计器与数据库）
 func (c *ControllerV1) GenCodesSyncFields(ctx context.Context, req *api.GenCodesSyncFieldsReq) (res *api.GenCodesSyncFieldsRes, err error) {
 	result, err := service.GenCodes().SyncFields(ctx, &req.GenCodesSyncFieldsInp)
